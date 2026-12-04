@@ -86,9 +86,32 @@ echo "  version: $("$CLAUDE" --version 2>&1 | head -1)"
 # 起動するので、素の claude で判定すると「実際には動くのにチェックだけ落ちる」。
 # 最初の版がまさにそれで、環境変数さえ外せば通る状態を「使えません」と
 # 突き返していた。チェックは実行時を真似ないと意味がない。
-RC_OUT="$(/usr/bin/env -u ANTHROPIC_API_KEY -u CLAUDE_CODE_OAUTH_TOKEN \
-  "$CLAUDE" remote-control --help 2>&1)"
-RC_CODE=$?
+# ★このチェックは必ず時間で打ち切る★
+# claude 2.1.x の remote-control は --help を解釈せず、そのまま常駐を始める。
+# 素で待つと永久に返らず、インストーラが「無言で止まる」（2026-12-05 に発生）。
+# 返ってこないこと自体が「起動できている」証拠なので、打ち切りは合格とみなす。
+# 使えない側の失敗（長期トークン・未ログイン）は数秒で終了コード付きで返る。
+RC_TMP="$(mktemp)"
+/usr/bin/env -u ANTHROPIC_API_KEY -u CLAUDE_CODE_OAUTH_TOKEN \
+  "$CLAUDE" remote-control --help >"$RC_TMP" 2>&1 &
+RC_PID=$!
+RC_TIMED_OUT=0
+for _ in $(seq 1 20); do          # 0.5秒 × 20 = 10秒
+  kill -0 "$RC_PID" 2>/dev/null || break
+  sleep 0.5
+done
+if kill -0 "$RC_PID" 2>/dev/null; then
+  RC_TIMED_OUT=1
+  kill -TERM "$RC_PID" 2>/dev/null
+  wait "$RC_PID" 2>/dev/null
+  RC_CODE=0
+else
+  wait "$RC_PID"
+  RC_CODE=$?
+fi
+RC_OUT="$(cat "$RC_TMP")"
+rm -f "$RC_TMP"
+[ "$RC_TIMED_OUT" -eq 1 ] && echo "  起動確認: 10秒で打ち切り（常駐が始まったため）"
 
 # 通ったとしても、環境変数が残っていること自体は伝えておく。
 # 常駐は無事でも、ターミナルで claude を直に使うときは同じ制限を受ける。
