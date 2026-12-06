@@ -49,6 +49,7 @@ JOBS=(
   "com.bubblesnow.remote.daily-hack:/Users/ny/Library/Logs/claude-remote/daily-hack.out.log"
   "com.bubblesnow.remote.daily-hack-blog:/Users/ny/Library/Logs/claude-remote/daily-hack-blog.out.log"
   "com.bubblesnow.remote.daily-hack-affiliate:/Users/ny/Library/Logs/claude-remote/daily-hack-affiliate.out.log"
+  "com.bubblesnow.remote.crowdwork-agent:/Users/ny/Library/Logs/claude-remote/crowdwork-agent.out.log"
 )
 
 now=$(date +%s)
